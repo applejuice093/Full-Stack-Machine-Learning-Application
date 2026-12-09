@@ -32,8 +32,9 @@ CREATE TABLE experiments (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users (id),
     dataset_id UUID NOT NULL REFERENCES datasets (id),
-    status TEXT NOT NULL,
-    task_type TEXT NOT NULL,
+    -- Keep in sync with experimentStatuses in shared/types/experiment.ts
+    status TEXT NOT NULL CHECK (status IN ('PENDING', 'RUNNING', 'COMPLETED', 'FAILED', 'CANCELLED')),
+    task_type TEXT NOT NULL CHECK (task_type IN ('classification', 'regression')),
     algorithm TEXT NOT NULL,
     config JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -46,7 +47,7 @@ CREATE TABLE models (
     dataset_id UUID NOT NULL REFERENCES datasets (id),
     user_id UUID NOT NULL REFERENCES users (id),
     algorithm TEXT NOT NULL,
-    task_type TEXT NOT NULL,
+    task_type TEXT NOT NULL CHECK (task_type IN ('classification', 'regression')),
     target_column TEXT NOT NULL,
     feature_columns TEXT[] NOT NULL,
     hyperparameters JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -94,3 +95,10 @@ CREATE INDEX datasets_user_id_idx ON datasets (user_id);
 CREATE INDEX experiments_user_id_idx ON experiments (user_id);
 CREATE INDEX models_user_id_idx ON models (user_id);
 CREATE INDEX predictions_user_id_idx ON predictions (user_id);
+
+-- Foreign-key lookups (Postgres does not index referencing columns automatically)
+CREATE INDEX dataset_columns_dataset_id_idx ON dataset_columns (dataset_id);
+CREATE INDEX experiments_dataset_id_idx ON experiments (dataset_id);
+CREATE INDEX models_experiment_id_idx ON models (experiment_id);
+CREATE INDEX model_metrics_model_id_idx ON model_metrics (model_id);
+CREATE INDEX predictions_model_id_idx ON predictions (model_id);
