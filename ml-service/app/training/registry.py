@@ -1,3 +1,11 @@
+"""Model catalogue for Bench training.
+
+Every model id here must also appear in ``shared/constants/algorithms.json``
+and ``frontend/src/lib/models.ts``; ``tests/test_registry.py`` checks this.
+Search-space keys are scikit-learn ``set_params`` paths into the pipeline
+built by ``app.training.pipeline.build_pipeline`` (``model__...``).
+"""
+
 from __future__ import annotations
 
 from sklearn.linear_model import LinearRegression, LogisticRegression
@@ -25,6 +33,7 @@ REGRESSION = {
 
 
 def model_task(model_id: str) -> str:
+    """Return "classification" or "regression"; raise KeyError for unknown ids."""
     if model_id in CLASSIFICATION:
         return "classification"
     if model_id in REGRESSION:
@@ -33,6 +42,7 @@ def model_task(model_id: str) -> str:
 
 
 def estimator(model_id: str):
+    """Build a fresh, unfitted scikit-learn estimator for ``model_id``."""
     builders = {
         "logistic_regression": lambda: LogisticRegression(max_iter=400),
         "decision_tree": lambda: DecisionTreeClassifier(random_state=0),
@@ -50,12 +60,14 @@ def estimator(model_id: str):
 
 
 def default_search(model_id: str) -> str:
+    """SVMs are slow to fit, so they default to randomized search; others use grid."""
     if model_id in {"svm", "svr"}:
         return "random"
     return "grid"
 
 
 def search_space(model_id: str, feature_count: int) -> dict:
+    """Default hyperparameter grid; polynomial degree 3 only for <= 6 features."""
     spaces = {
         "logistic_regression": {"model__C": [0.1, 1.0, 10.0]},
         "decision_tree": {
