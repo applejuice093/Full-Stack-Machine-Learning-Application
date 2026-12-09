@@ -76,6 +76,16 @@ export function parseCsv(text: string, filename: string): ParsedDataset {
     throw new Error("Column names must be unique.");
   }
 
+  table.slice(1).forEach((row, index) => {
+    // Same rule as the ML service: trailing empty cells are fine, but values past
+    // the last header would be dropped silently, so report the row instead.
+    if (row.slice(headers.length).some((cell) => cell.trim() !== "")) {
+      throw new Error(
+        `Row ${index + 2} has ${row.length} values but the header has ${headers.length} columns.`,
+      );
+    }
+  });
+
   const rows = table.slice(1).map((row) => headers.map((_, index) => (row[index] ?? "").trim()));
 
   return {
