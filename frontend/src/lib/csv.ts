@@ -58,7 +58,9 @@ export function readCsvFile(file: File): Promise<ParsedDataset> {
 }
 
 export function parseCsv(text: string, filename: string): ParsedDataset {
-  const table = parseTable(text).filter((row) => row.some((cell) => cell.trim() !== ""));
+  // Excel's "CSV UTF-8" export starts with a byte-order mark; without this the
+  // first header would be "\uFEFFname" and never match the column the user picks.
+  const table = parseTable(text.replace(/^\uFEFF/, "")).filter((row) => row.some((cell) => cell.trim() !== ""));
 
   if (table.length < 2) {
     throw new Error("The file needs a header row and at least one data row.");
