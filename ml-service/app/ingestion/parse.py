@@ -120,8 +120,11 @@ def _extension(filename: str) -> str:
 
 
 def _detect(raw: bytes, extension: str) -> str:
-    if extension in {".pkl", ".pickle", ".joblib"}:
-        return "unsafe"
+    """Pick a parser name from magic bytes first, then the extension, then a text sniff.
+
+    Unsafe and multimedia extensions are rejected by ``parse_bytes`` before
+    this is called, so only tabular kinds are returned here.
+    """
     if raw.startswith(b"\x93NUMPY"):
         return "npy"
     if raw.startswith(b"PAR1"):
@@ -249,7 +252,13 @@ def _parse_delimited(raw: bytes, filename: str, extension: str) -> NormalizedDat
     headers = _dedupe(headers)
     width = len(headers)
     records = []
-    for row in table[1:]:
+    for row_number, row in enumerate(table[1:], start=2):
+        # Trailing empty cells (e.g. "1,2,") are harmless, but real values past
+        # the last header would be silently dropped, so refuse them instead.
+        if any(cell.strip() for cell in row[width:]):
+            raise ParseError(
+                f"Row {row_number} has {len(row)} values but the header has {width} columns."
+            )
         padded = list(row) + [""] * (width - len(row))
         records.append({headers[index]: padded[index].strip() for index in range(width)})
     return from_records(records, headers, filename=filename, source_format="delimited")
@@ -615,7 +624,7 @@ def _parse_jsonl(raw: bytes, filename: str) -> NormalizedDataset:
         try:
             item = json.loads(stripped)
         except json.JSONDecodeError as exc:
-            raise ParseError(f"Line {line_number} is not a JSON object.") from exc
+            raise ParseError(f"Line {line_number} is not valid JSON: {exc.msg}.") from exc
         if not isinstance(item, dict):
             raise ParseError(f"Line {line_number} is not a JSON object.")
         items.append(item)

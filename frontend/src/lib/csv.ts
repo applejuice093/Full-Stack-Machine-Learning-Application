@@ -58,7 +58,9 @@ export function readCsvFile(file: File): Promise<ParsedDataset> {
 }
 
 export function parseCsv(text: string, filename: string): ParsedDataset {
-  const table = parseTable(text).filter((row) => row.some((cell) => cell.trim() !== ""));
+  // Excel's "CSV UTF-8" export starts with a byte-order mark; without this the
+  // first header would be "\uFEFFname" and never match the column the user picks.
+  const table = parseTable(text.replace(/^\uFEFF/, "")).filter((row) => row.some((cell) => cell.trim() !== ""));
 
   if (table.length < 2) {
     throw new Error("The file needs a header row and at least one data row.");
@@ -74,6 +76,16 @@ export function parseCsv(text: string, filename: string): ParsedDataset {
     throw new Error("Column names must be unique.");
   }
 
+  table.slice(1).forEach((row, index) => {
+    // Same rule as the ML service: trailing empty cells are fine, but values past
+    // the last header would be dropped silently, so report the row instead.
+    if (row.slice(headers.length).some((cell) => cell.trim() !== "")) {
+      throw new Error(
+        `Row ${index + 2} has ${row.length} values but the header has ${headers.length} columns.`,
+      );
+    }
+  });
+
   const rows = table.slice(1).map((row) => headers.map((_, index) => (row[index] ?? "").trim()));
 
   return {
@@ -85,10 +97,14 @@ export function parseCsv(text: string, filename: string): ParsedDataset {
   };
 }
 
+// Mirrors the integer/float patterns in ml-service/app/ingestion/model.py so the
+// browser preview labels a column the same way the training service will.
+const NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+
 export function columnKind(values: string[]): ColumnKind {
   const present = values.filter((value) => value !== "");
   if (present.length === 0) return "text";
-  return present.every((value) => /^-?\d+(\.\d+)?$/.test(value)) ? "number" : "text";
+  return present.every((value) => NUMBER.test(value)) ? "number" : "text";
 }
 
 export function missingCount(values: string[]): number {

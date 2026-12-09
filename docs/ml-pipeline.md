@@ -54,6 +54,8 @@ For regression, the target is parsed as a number. Any cell that is not a number 
 
 `column_roles` calls `infer_column` again on the cleaned feature columns. `integer` and `float` go to the numeric branch. Boolean, categorical, string, and datetime go to the categorical branch. This decision only checks the shape of the text. It does not learn a mean from the test rows.
 
+Blank cells, and leftover `NaN`/`None` values, count as missing rather than as text, so a number column with gaps still goes to the numeric branch and is imputed. Numbers may carry a sign and use short decimals or exponents (`+3`, `.5`, `5.`, `1e3`). The browser preview (`columnKind` in `frontend/src/lib/csv.ts`) uses the same number pattern, so the label a user sees matches what training does.
+
 ## 4. Split
 
 `train_test_split` uses the requested `testSize` and `seed`. Classification stratifies when every class has at least two rows, so each fold of the later search can still see every class. If a class has a single row, the split is shuffled without stratification.
