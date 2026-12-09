@@ -19,3 +19,17 @@ def test_missing_values_are_counted_and_ignored() -> None:
     assert kind == "integer"
     assert missing == 2
     assert unique == 2
+
+
+def test_from_dataframe_keeps_duplicate_and_blank_columns() -> None:
+    import pandas as pd
+
+    from app.ingestion.model import from_dataframe
+
+    frame = pd.DataFrame([[1, 2, 3, 4]], columns=["a", "a ", "", "a_2"])
+    dataset = from_dataframe(frame, filename="dupes.xlsx", source_format="excel")
+    assert len(set(dataset.headers)) == 4
+    assert dataset.headers[0] == "a"
+    assert dataset.headers[2] == "column_3"
+    assert dataset.headers[3] == "a_2"
+    assert dataset.rows[0] == ["1", "2", "3", "4"]

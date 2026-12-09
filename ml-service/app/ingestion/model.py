@@ -125,7 +125,7 @@ def from_dataframe(
     metadata: dict[str, Any] | None = None,
 ) -> NormalizedDataset:
     working = frame.copy()
-    working.columns = [_unique_name(str(name), index) for index, name in enumerate(working.columns)]
+    working.columns = _unique_names([_unique_name(str(name), index) for index, name in enumerate(working.columns)])
     headers = [str(column) for column in working.columns]
     records = working.to_dict(orient="records")
     return from_records(
@@ -205,5 +205,27 @@ def infer_column(values: list[str]) -> tuple[str, int, int]:
 
 
 def _unique_name(name: str, index: int) -> str:
+    """Trim a column label, naming blank ones after their 1-based position."""
     cleaned = name.strip() or f"column_{index + 1}"
     return cleaned
+
+
+def _unique_names(names: list[str]) -> list[str]:
+    """Suffix repeated labels (a, a_2, a_3) so no column is lost in to_dict()."""
+    taken = set(names)
+    seen: dict[str, int] = {}
+    result = []
+    for name in names:
+        count = seen.get(name, 0) + 1
+        seen[name] = count
+        if count == 1:
+            result.append(name)
+            continue
+        candidate = f"{name}_{count}"
+        while candidate in taken:
+            count += 1
+            candidate = f"{name}_{count}"
+        seen[name] = count
+        taken.add(candidate)
+        result.append(candidate)
+    return result
