@@ -66,6 +66,7 @@ class NormalizedDataset:
 
 
 def cell_to_text(value: Any) -> str:
+    """Render one cell as the text Bench stores; NaN/None/NaT become ""."""
     if value is None:
         return ""
     if isinstance(value, float) and math.isnan(value):
@@ -149,6 +150,9 @@ def _from_string_rows(
     declared_types: dict[str, str] | None,
     metadata: dict[str, Any] | None,
 ) -> NormalizedDataset:
+    # Fail fast: there is no point profiling columns of a header-only table.
+    if not full_rows:
+        raise ValueError("The file needs a header and at least one data row.")
     schema: list[ColumnSchema] = []
     missing_total = 0
     declared = declared_types or {}
@@ -166,8 +170,6 @@ def _from_string_rows(
                 unique_count=unique,
             )
         )
-    if not full_rows:
-        raise ValueError("The file needs a header and at least one data row.")
     return NormalizedDataset(
         filename=filename,
         original_filename=filename,
@@ -185,6 +187,12 @@ def _from_string_rows(
 
 
 def infer_column(values: list[str]) -> tuple[str, int, int]:
+    """Guess a column type from its text cells.
+
+    Returns ``(inferred_type, missing_count, unique_count)``. Empty strings
+    count as missing. Types are checked from most to least specific: boolean,
+    integer, float, datetime, then categorical (few repeated values) or string.
+    """
     present = [value for value in values if value != ""]
     missing = len(values) - len(present)
     unique = len(set(present))

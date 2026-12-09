@@ -33,3 +33,12 @@ def test_from_dataframe_keeps_duplicate_and_blank_columns() -> None:
     assert dataset.headers[2] == "column_3"
     assert dataset.headers[3] == "a_2"
     assert dataset.rows[0] == ["1", "2", "3", "4"]
+
+
+def test_from_records_rejects_header_only_tables() -> None:
+    import pytest
+
+    from app.ingestion.model import from_records
+
+    with pytest.raises(ValueError, match="at least one data row"):
+        from_records([], ["a", "b"], filename="empty.json", source_format="json")
