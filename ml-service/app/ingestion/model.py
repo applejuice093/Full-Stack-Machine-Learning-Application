@@ -9,8 +9,10 @@ from typing import Any
 import pandas as pd
 
 PREVIEW_ROWS = 2000
-_INT = re.compile(r"-?\d+")
-_FLOAT = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?")
+# Numeric patterns accept an optional sign and the common decimal spellings
+# "1.5", ".5" and "5." so values exported by spreadsheets are not read as text.
+_INT = re.compile(r"[+-]?\d+")
+_FLOAT = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
 _DATETIME = re.compile(r"\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?")
 
 
