@@ -249,7 +249,13 @@ def _parse_delimited(raw: bytes, filename: str, extension: str) -> NormalizedDat
     headers = _dedupe(headers)
     width = len(headers)
     records = []
-    for row in table[1:]:
+    for row_number, row in enumerate(table[1:], start=2):
+        # Trailing empty cells (e.g. "1,2,") are harmless, but real values past
+        # the last header would be silently dropped, so refuse them instead.
+        if any(cell.strip() for cell in row[width:]):
+            raise ParseError(
+                f"Row {row_number} has {len(row)} values but the header has {width} columns."
+            )
         padded = list(row) + [""] * (width - len(row))
         records.append({headers[index]: padded[index].strip() for index in range(width)})
     return from_records(records, headers, filename=filename, source_format="delimited")
