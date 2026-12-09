@@ -8,6 +8,7 @@
     "dev:ml": "ml-service/.venv/bin/python -m uvicorn app.main:app --reload --app-dir ml-service --port 8000",
     "dev:ml:win": "ml-service\\.venv\\Scripts\\python -m uvicorn app.main:app --reload --app-dir ml-service --port 8000",
     "test:backend": "npm test --prefix backend",
+    "test:frontend": "npm test --prefix frontend",
     "test:ml": "ml-service/.venv/bin/python -m pytest ml-service/tests",
     "test:ml:win": "ml-service\\.venv\\Scripts\\python -m pytest ml-service/tests"
   }

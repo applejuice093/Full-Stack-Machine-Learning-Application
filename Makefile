@@ -6,7 +6,7 @@ PIP ?= ml-service/.venv/bin/pip
 
 .PHONY: install install-frontend install-backend install-ml \
 	dev-frontend dev-backend dev-ml \
-	test test-backend test-ml \
+	test test-backend test-frontend test-ml \
 	db-up db-down db-ps \
 	build-frontend
 
@@ -31,10 +31,13 @@ dev-backend:
 dev-ml:
 	$(PYTHON) -m uvicorn app.main:app --reload --app-dir ml-service --port 8000
 
-test: test-backend test-ml
+test: test-backend test-frontend test-ml
 
 test-backend:
 	npm test --prefix backend
+
+test-frontend:
+	npm test --prefix frontend
 
 test-ml:
 	$(PYTHON) -m pytest ml-service/tests

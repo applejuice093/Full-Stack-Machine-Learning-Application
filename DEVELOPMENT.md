@@ -35,10 +35,17 @@ Confirm:
 
 ```bash
 make test
-# or: npm run test:backend && npm run test:ml
+# or: npm run test:backend && npm run test:frontend && npm run test:ml
 ```
 
-Backend uses Vitest + Supertest. ML service uses pytest + FastAPI TestClient. Prefer adding a focused test next to any parser, route, or validation change.
+Backend uses Vitest + Supertest. Frontend parser tests use the built-in `node:test` runner on Node 22.18+ (no `npm install` needed). ML service uses pytest + FastAPI TestClient.
+
+Quick ML checks without the full requirements: `test_model_inference.py`, `test_pipeline_roles.py`, `test_registry.py` and `test_parse_text_formats.py` only need pandas, numpy, scikit-learn, PyYAML and pytest:
+
+```bash
+cd ml-service
+python -m pytest tests/test_model_inference.py tests/test_pipeline_roles.py tests/test_registry.py tests/test_parse_text_formats.py
+``` Prefer adding a focused test next to any parser, route, or validation change.
 
 ## Branching and commits
 
