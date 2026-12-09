@@ -120,8 +120,11 @@ def _extension(filename: str) -> str:
 
 
 def _detect(raw: bytes, extension: str) -> str:
-    if extension in {".pkl", ".pickle", ".joblib"}:
-        return "unsafe"
+    """Pick a parser name from magic bytes first, then the extension, then a text sniff.
+
+    Unsafe and multimedia extensions are rejected by ``parse_bytes`` before
+    this is called, so only tabular kinds are returned here.
+    """
     if raw.startswith(b"\x93NUMPY"):
         return "npy"
     if raw.startswith(b"PAR1"):
