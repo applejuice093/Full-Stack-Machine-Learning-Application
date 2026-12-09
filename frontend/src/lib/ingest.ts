@@ -54,12 +54,20 @@ async function readFromServices(file: File, member?: string): Promise<ParsedData
       if (member) form.append("member", member);
       const response = await fetch(endpoint, { method: "POST", body: form });
       unreachable = false;
-      const body = (await response.json()) as ParseResponse;
+      // Proxies and Vercel limits (e.g. 413) can answer with HTML or plain text,
+      // so do not assume the body is JSON.
+      const body = (await response.json().catch(() => null)) as ParseResponse | null;
       if (!response.ok) {
-        const message = typeof body.detail === "string" ? body.detail : "This file could not be read.";
+        const message =
+          typeof body?.detail === "string"
+            ? body.detail
+            : response.status === 413
+              ? "This file is too large to upload. Use a file under 4 MB."
+              : "This file could not be read.";
         if (response.status < 500) throw new ParserRejected(message);
         continue;
       }
+      if (!body || !Array.isArray(body.headers) || !Array.isArray(body.rows)) continue;
       return {
         name: body.filename,
         datasetId: body.datasetId,
