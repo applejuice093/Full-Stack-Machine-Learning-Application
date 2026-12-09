@@ -87,10 +87,14 @@ export function parseCsv(text: string, filename: string): ParsedDataset {
   };
 }
 
+// Mirrors the integer/float patterns in ml-service/app/ingestion/model.py so the
+// browser preview labels a column the same way the training service will.
+const NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+
 export function columnKind(values: string[]): ColumnKind {
   const present = values.filter((value) => value !== "");
   if (present.length === 0) return "text";
-  return present.every((value) => /^-?\d+(\.\d+)?$/.test(value)) ? "number" : "text";
+  return present.every((value) => NUMBER.test(value)) ? "number" : "text";
 }
 
 export function missingCount(values: string[]): number {
