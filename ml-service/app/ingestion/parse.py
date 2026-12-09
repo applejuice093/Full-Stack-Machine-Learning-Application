@@ -615,7 +615,7 @@ def _parse_jsonl(raw: bytes, filename: str) -> NormalizedDataset:
         try:
             item = json.loads(stripped)
         except json.JSONDecodeError as exc:
-            raise ParseError(f"Line {line_number} is not a JSON object.") from exc
+            raise ParseError(f"Line {line_number} is not valid JSON: {exc.msg}.") from exc
         if not isinstance(item, dict):
             raise ParseError(f"Line {line_number} is not a JSON object.")
         items.append(item)
