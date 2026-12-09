@@ -6,14 +6,20 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardScaler
 
-from app.ingestion.model import infer_column
+from app.ingestion.model import cell_to_text, infer_column
 
 
 def column_roles(frame: pd.DataFrame, features: list[str]) -> tuple[list[str], list[str]]:
+    """Split feature columns into (numeric, categorical) for preprocessing.
+
+    Missing cells (None, NaN, NaT, or the text "nan" left behind by
+    ``astype(str)``) are treated as empty so a number column with gaps is still
+    imputed and scaled as numeric instead of being one-hot encoded.
+    """
     numeric: list[str] = []
     categorical: list[str] = []
     for feature in features:
-        values = ["" if value is None else str(value) for value in frame[feature].tolist()]
+        values = [cell_to_text(value) for value in frame[feature].tolist()]
         kind, _, _ = infer_column(values)
         if kind in {"integer", "float"}:
             numeric.append(feature)
